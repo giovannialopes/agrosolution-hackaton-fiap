@@ -477,9 +477,9 @@ postman/
 
 | Campo | Valor |
 |-------|-------|
-| Email | `joao@agro.com` |
-| Senha | `Senha123` |
-| Nome | `João da Silva` |
+| Email | `giovanni@agro.com` |
+| Senha | `123457` |
+| Nome | `Giovanni Lopes` |
 
 ---
 
