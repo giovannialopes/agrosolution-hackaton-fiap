@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: property-service
+  namespace: agrosolutions
+  labels:
+    app: property-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: property-service
+  template:
+    metadata:
+      labels:
+        app: property-service
+    spec:
+      containers:
+        - name: property-service
+          image: agro-property:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5002
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: ASPNETCORE_ENVIRONMENT
+            - name: POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: POSTGRES_HOST
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: POSTGRES_PORT
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: postgres-user
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: postgres-password
+            - name: ConnectionStrings__PropertyDb
+              value: "Host=$(POSTGRES_HOST);Port=$(POSTGRES_PORT);Database=property_db;Username=$(DB_USER);Password=$(DB_PASSWORD)"
+            - name: Jwt__Secret
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: jwt-secret
+            - name: Jwt__Issuer
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: JWT_ISSUER
+            - name: Jwt__Audience
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: JWT_AUDIENCE
+            - name: Observability__OtlpEndpoint
+              value: "http://jaeger:4317"
+            - name: Observability__SeqUrl
+              value: "http://seq:5341"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5002
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5002
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: property-service
+  namespace: agrosolutions
+spec:
+  selector:
+    app: property-service
+  ports:
+    - port: 5002
+      targetPort: 5002
+  type: ClusterIP

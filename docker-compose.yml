@@ -1,0 +1,306 @@
+services:
+  # =============================================
+  # INFRAESTRUTURA
+  # =============================================
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: agro-postgres
+    environment:
+      POSTGRES_USER: agro
+      POSTGRES_PASSWORD: agro123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deploy/docker/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agro"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - agro-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: agro-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - agro-network
+
+  # =============================================
+  # OBSERVABILIDADE
+  # =============================================
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: agro-prometheus
+    volumes:
+      - ./deploy/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+      - '--web.enable-lifecycle'
+    networks:
+      - agro-network
+    restart: on-failure
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: agro-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - prometheus
+    networks:
+      - agro-network
+    restart: on-failure
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.55
+    container_name: agro-jaeger
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+    networks:
+      - agro-network
+    restart: on-failure
+
+  seq:
+    image: datalust/seq:2024.1
+    container_name: agro-seq
+    environment:
+      - ACCEPT_EULA=Y
+    ports:
+      - "5341:5341"
+      - "8081:80"
+    volumes:
+      - seq_data:/data
+    networks:
+      - agro-network
+    restart: on-failure
+
+  # =============================================
+  # MICROSSERVIÇOS
+  # =============================================
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: src/Services/Identity/AgroSolutions.Identity.API/Dockerfile
+    container_name: agro-identity
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__IdentityDb=Host=postgres;Port=5432;Database=identity_db;Username=agro;Password=agro123
+      - Jwt__Secret=AgroSolutions-SuperSecret-Key-2024-MinLength32Chars!!
+      - Jwt__Issuer=AgroSolutions
+      - Jwt__Audience=AgroSolutions
+      - Observability__OtlpEndpoint=http://jaeger:4317
+      - Observability__SeqUrl=http://seq:5341
+    ports:
+      - "5001:5001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+      seq:
+        condition: service_started
+    networks:
+      - agro-network
+    restart: on-failure
+
+  property-service:
+    build:
+      context: .
+      dockerfile: src/Services/Property/AgroSolutions.Property.API/Dockerfile
+    container_name: agro-property
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__PropertyDb=Host=postgres;Port=5432;Database=property_db;Username=agro;Password=agro123
+      - Jwt__Secret=AgroSolutions-SuperSecret-Key-2024-MinLength32Chars!!
+      - Jwt__Issuer=AgroSolutions
+      - Jwt__Audience=AgroSolutions
+      - Observability__OtlpEndpoint=http://jaeger:4317
+      - Observability__SeqUrl=http://seq:5341
+    ports:
+      - "5002:5002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+      seq:
+        condition: service_started
+    networks:
+      - agro-network
+    restart: on-failure
+
+  sensor-service:
+    build:
+      context: .
+      dockerfile: src/Services/SensorIngestion/AgroSolutions.SensorIngestion.API/Dockerfile
+    container_name: agro-sensor
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__SensorDb=Host=postgres;Port=5432;Database=sensor_db;Username=agro;Password=agro123
+      - Jwt__Secret=AgroSolutions-SuperSecret-Key-2024-MinLength32Chars!!
+      - Jwt__Issuer=AgroSolutions
+      - Jwt__Audience=AgroSolutions
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Port=5672
+      - RabbitMq__Username=guest
+      - RabbitMq__Password=guest
+      - Observability__OtlpEndpoint=http://jaeger:4317
+      - Observability__SeqUrl=http://seq:5341
+    ports:
+      - "5003:5003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+      seq:
+        condition: service_started
+    networks:
+      - agro-network
+    restart: on-failure
+
+  alert-service:
+    build:
+      context: .
+      dockerfile: src/Services/Alert/AgroSolutions.Alert.API/Dockerfile
+    container_name: agro-alert
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__AlertDb=Host=postgres;Port=5432;Database=alert_db;Username=agro;Password=agro123
+      - Jwt__Secret=AgroSolutions-SuperSecret-Key-2024-MinLength32Chars!!
+      - Jwt__Issuer=AgroSolutions
+      - Jwt__Audience=AgroSolutions
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Port=5672
+      - RabbitMq__Username=guest
+      - RabbitMq__Password=guest
+      - Observability__OtlpEndpoint=http://jaeger:4317
+      - Observability__SeqUrl=http://seq:5341
+    ports:
+      - "5004:5004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+      seq:
+        condition: service_started
+    networks:
+      - agro-network
+    restart: on-failure
+
+  # =============================================
+  # API GATEWAY
+  # =============================================
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: src/Gateway/AgroSolutions.ApiGateway/Dockerfile
+    container_name: agro-gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ReverseProxy__Clusters__identity-cluster__Destinations__destination1__Address=http://identity-service:5001
+      - ReverseProxy__Clusters__property-cluster__Destinations__destination1__Address=http://property-service:5002
+      - ReverseProxy__Clusters__sensor-cluster__Destinations__destination1__Address=http://sensor-service:5003
+      - ReverseProxy__Clusters__alert-cluster__Destinations__destination1__Address=http://alert-service:5004
+      - Observability__OtlpEndpoint=http://jaeger:4317
+      - Observability__SeqUrl=http://seq:5341
+    ports:
+      - "8080:8080"
+    depends_on:
+      - identity-service
+      - property-service
+      - sensor-service
+      - alert-service
+    networks:
+      - agro-network
+    restart: on-failure
+
+  # =============================================
+  # DASHBOARD (FRONTEND)
+  # =============================================
+
+  dashboard:
+    build:
+      context: ./src/Dashboard/agro-dashboard
+      dockerfile: Dockerfile
+    container_name: agro-dashboard
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api-gateway
+    networks:
+      - agro-network
+    restart: on-failure
+
+  # =============================================
+  # CI/CD - JENKINS
+  # =============================================
+
+  jenkins:
+    build:
+      context: ./deploy/jenkins
+      dockerfile: Dockerfile
+    container_name: agro-jenkins
+    privileged: true
+    user: root
+    ports:
+      - "9080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - agro-network
+    restart: on-failure
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  prometheus_data:
+  grafana_data:
+  seq_data:
+  jenkins_data:
+
+networks:
+  agro-network:
+    driver: bridge

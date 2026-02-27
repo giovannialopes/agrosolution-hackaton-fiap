@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agro-config
+  namespace: agrosolutions
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  JWT_ISSUER: "AgroSolutions"
+  JWT_AUDIENCE: "AgroSolutions"
+  RABBITMQ_HOST: "rabbitmq-service"
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_VHOST: "/"
+  RABBITMQ_EXCHANGE: "agro.events"
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"

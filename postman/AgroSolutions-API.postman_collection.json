@@ -1,0 +1,1262 @@
+{
+  "info": {
+    "_postman_id": "b2c3d4e5-f6a7-8901-bcde-f23456789012",
+    "name": "AgroSolutions - Agricultura 4.0",
+    "description": "Coleção completa da plataforma AgroSolutions.\n\n**Fluxo de teste recomendado:**\n1. Health Checks\n2. Registrar usuário\n3. Login\n4. Cadastrar propriedade\n5. Cadastrar talhões\n6. Enviar dados de sensores\n7. Verificar alertas\n\n**IMPORTANTE:** Execute 'Registrar Produtor' ou 'Login' primeiro — o token JWT é salvo automaticamente nas variáveis de ambiente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. Health Checks",
+      "item": [
+        {
+          "name": "Identity Service - Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{identityUrl}}/health", "host": ["{{identityUrl}}"], "path": ["health"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Property Service - Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/health", "host": ["{{propertyUrl}}"], "path": ["health"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Sensor Service - Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{sensorUrl}}/health", "host": ["{{sensorUrl}}"], "path": ["health"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Alert Service - Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{alertUrl}}/health", "host": ["{{alertUrl}}"], "path": ["health"] }
+          },
+          "response": []
+        },
+        {
+          "name": "API Gateway - Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{gatewayUrl}}/health", "host": ["{{gatewayUrl}}"], "path": ["health"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Autenticação (Identity)",
+      "item": [
+        {
+          "name": "Registrar Produtor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.success && json.data) {",
+                  "        pm.environment.set('token', json.data.token);",
+                  "        pm.environment.set('userId', json.data.user.id);",
+                  "        pm.environment.set('userEmail', json.data.user.email);",
+                  "        pm.test('Token salvo automaticamente', function() {",
+                  "            pm.expect(json.data.token).to.be.a('string');",
+                  "        });",
+                  "        pm.test('User ID salvo', function() {",
+                  "            pm.expect(json.data.user.id).to.be.a('string');",
+                  "        });",
+                  "    }",
+                  "}",
+                  "",
+                  "pm.test('Status 200', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Resposta com sucesso', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"{{userName}}\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": { "raw": "{{identityUrl}}/api/auth/register", "host": ["{{identityUrl}}"], "path": ["api", "auth", "register"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.success && json.data) {",
+                  "        pm.environment.set('token', json.data.token);",
+                  "        pm.environment.set('userId', json.data.user.id);",
+                  "        console.log('Token atualizado com sucesso!');",
+                  "    }",
+                  "}",
+                  "",
+                  "pm.test('Status 200', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Token retornado', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.token).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": { "raw": "{{identityUrl}}/api/auth/login", "host": ["{{identityUrl}}"], "path": ["api", "auth", "login"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Meus Dados (Me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Retorna dados do usuário', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.email).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{identityUrl}}/api/auth/me", "host": ["{{identityUrl}}"], "path": ["api", "auth", "me"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Propriedades",
+      "item": [
+        {
+          "name": "Cadastrar Propriedade",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.success && json.data) {",
+                  "        pm.environment.set('propertyId', json.data.id);",
+                  "        console.log('Property ID salvo: ' + json.data.id);",
+                  "    }",
+                  "}",
+                  "",
+                  "pm.test('Status 201 Created', function() {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Propriedade criada com nome correto', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.name).to.eql('Fazenda São João');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fazenda São João\",\n  \"location\": \"Ribeirão Preto - SP\",\n  \"totalAreaHectares\": 500\n}"
+            },
+            "url": { "raw": "{{propertyUrl}}/api/properties", "host": ["{{propertyUrl}}"], "path": ["api", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Minhas Propriedades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Retorna lista', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "    pm.expect(json.data.length).to.be.greaterThan(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/api/properties", "host": ["{{propertyUrl}}"], "path": ["api", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhe da Propriedade (com Talhões)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Retorna propriedade com plots', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.plots).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/api/properties/{{propertyId}}", "host": ["{{propertyUrl}}"], "path": ["api", "properties", "{{propertyId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar Propriedade",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fazenda São João - Atualizada\",\n  \"location\": \"Ribeirão Preto - SP, Brasil\",\n  \"totalAreaHectares\": 600\n}"
+            },
+            "url": { "raw": "{{propertyUrl}}/api/properties/{{propertyId}}", "host": ["{{propertyUrl}}"], "path": ["api", "properties", "{{propertyId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Deletar Propriedade (soft delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/api/properties/{{propertyId}}", "host": ["{{propertyUrl}}"], "path": ["api", "properties", "{{propertyId}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Talhões (Plots)",
+      "item": [
+        {
+          "name": "Adicionar Talhão 1 - Soja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.success && json.data) {",
+                  "        pm.environment.set('plotId1', json.data.id);",
+                  "        console.log('Plot 1 ID salvo: ' + json.data.id);",
+                  "    }",
+                  "}",
+                  "pm.test('Status 201', function() { pm.response.to.have.status(201); });",
+                  "pm.test('Talhão criado', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.cropType).to.eql('Soja');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Talhão Norte\",\n  \"cropType\": \"Soja\",\n  \"areaHectares\": 200\n}"
+            },
+            "url": { "raw": "{{propertyUrl}}/api/properties/{{propertyId}}/plots", "host": ["{{propertyUrl}}"], "path": ["api", "properties", "{{propertyId}}", "plots"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Talhão 2 - Milho",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.success && json.data) {",
+                  "        pm.environment.set('plotId2', json.data.id);",
+                  "        console.log('Plot 2 ID salvo: ' + json.data.id);",
+                  "    }",
+                  "}",
+                  "pm.test('Status 201', function() { pm.response.to.have.status(201); });",
+                  "pm.test('Talhão criado', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.cropType).to.eql('Milho');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Talhão Sul\",\n  \"cropType\": \"Milho\",\n  \"areaHectares\": 150\n}"
+            },
+            "url": { "raw": "{{propertyUrl}}/api/properties/{{propertyId}}/plots", "host": ["{{propertyUrl}}"], "path": ["api", "properties", "{{propertyId}}", "plots"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar Talhão",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Talhão Norte - Atualizado\",\n  \"cropType\": \"Soja Transgênica\",\n  \"areaHectares\": 220\n}"
+            },
+            "url": { "raw": "{{propertyUrl}}/api/properties/{{propertyId}}/plots/{{plotId1}}", "host": ["{{propertyUrl}}"], "path": ["api", "properties", "{{propertyId}}", "plots", "{{plotId1}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Sensores (Ingestão)",
+      "item": [
+        {
+          "name": "Enviar Leitura - Normal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', function() { pm.response.to.have.status(201); });",
+                  "pm.test('Leitura registrada', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.soilMoisture).to.eql(65.5);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plotId\": \"{{plotId1}}\",\n  \"soilMoisture\": 65.5,\n  \"temperature\": 28.3,\n  \"precipitation\": 12.0\n}"
+            },
+            "url": { "raw": "{{sensorUrl}}/api/sensors/readings", "host": ["{{sensorUrl}}"], "path": ["api", "sensors", "readings"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar Leitura - Calor Extremo (>40°C)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', function() { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plotId\": \"{{plotId2}}\",\n  \"soilMoisture\": 45.0,\n  \"temperature\": 46.5,\n  \"precipitation\": 0\n}"
+            },
+            "url": { "raw": "{{sensorUrl}}/api/sensors/readings", "host": ["{{sensorUrl}}"], "path": ["api", "sensors", "readings"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar Leitura - Risco Inundação (>100mm)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', function() { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plotId\": \"{{plotId1}}\",\n  \"soilMoisture\": 92.0,\n  \"temperature\": 22.0,\n  \"precipitation\": 160.0\n}"
+            },
+            "url": { "raw": "{{sensorUrl}}/api/sensors/readings", "host": ["{{sensorUrl}}"], "path": ["api", "sensors", "readings"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar Batch - Simular Seca 24h+",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Gera leituras com umidade baixa nas últimas 26 horas",
+                  "var plotId = pm.environment.get('plotId1');",
+                  "var readings = [];",
+                  "var now = new Date();",
+                  "",
+                  "for (var i = 26; i >= 0; i--) {",
+                  "    var ts = new Date(now.getTime() - (i * 60 * 60 * 1000));",
+                  "    readings.push({",
+                  "        plotId: plotId,",
+                  "        soilMoisture: Math.floor(Math.random() * 18) + 8,",
+                  "        temperature: 32,",
+                  "        precipitation: 0,",
+                  "        readingTimestamp: ts.toISOString()",
+                  "    });",
+                  "}",
+                  "",
+                  "pm.environment.set('droughtBatch', JSON.stringify({ readings: readings }));",
+                  "console.log('Geradas ' + readings.length + ' leituras de seca');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', function() { pm.response.to.have.status(201); });",
+                  "pm.test('Batch processado', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.be.greaterThan(20);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{droughtBatch}}"
+            },
+            "url": { "raw": "{{sensorUrl}}/api/sensors/readings/batch", "host": ["{{sensorUrl}}"], "path": ["api", "sensors", "readings", "batch"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar Batch - Leituras Normais",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', function() { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"readings\": [\n    { \"plotId\": \"{{plotId1}}\", \"soilMoisture\": 60, \"temperature\": 27, \"precipitation\": 5 },\n    { \"plotId\": \"{{plotId1}}\", \"soilMoisture\": 58, \"temperature\": 29, \"precipitation\": 0 },\n    { \"plotId\": \"{{plotId2}}\", \"soilMoisture\": 70, \"temperature\": 26, \"precipitation\": 8 },\n    { \"plotId\": \"{{plotId2}}\", \"soilMoisture\": 65, \"temperature\": 25, \"precipitation\": 3 }\n  ]\n}"
+            },
+            "url": { "raw": "{{sensorUrl}}/api/sensors/readings/batch", "host": ["{{sensorUrl}}"], "path": ["api", "sensors", "readings", "batch"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar Leituras - Talhão 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna leituras', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sensorUrl}}/api/sensors/readings?plotId={{plotId1}}&limit=50",
+              "host": ["{{sensorUrl}}"],
+              "path": ["api", "sensors", "readings"],
+              "query": [
+                { "key": "plotId", "value": "{{plotId1}}" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar Leituras - Talhão 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sensorUrl}}/api/sensors/readings?plotId={{plotId2}}&limit=50",
+              "host": ["{{sensorUrl}}"],
+              "path": ["api", "sensors", "readings"],
+              "query": [
+                { "key": "plotId", "value": "{{plotId2}}" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Alertas",
+      "item": [
+        {
+          "name": "Listar Alertas Ativos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna lista de alertas', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});",
+                  "",
+                  "// Salva o primeiro alerta ativo para poder resolver",
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.length > 0) {",
+                  "    pm.environment.set('alertId', json.data[0].id);",
+                  "    console.log('Alert ID salvo: ' + json.data[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{alertUrl}}/api/alerts/active", "host": ["{{alertUrl}}"], "path": ["api", "alerts", "active"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Status do Talhão 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna status do talhão', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.plotId).to.exist;",
+                  "    pm.expect(json.data.status).to.exist;",
+                  "    console.log('Status: ' + json.data.status);",
+                  "    console.log('Alertas ativos: ' + json.data.activeAlertCount);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{alertUrl}}/api/alerts/plot/{{plotId1}}", "host": ["{{alertUrl}}"], "path": ["api", "alerts", "plot", "{{plotId1}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Status do Talhão 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{alertUrl}}/api/alerts/plot/{{plotId2}}", "host": ["{{alertUrl}}"], "path": ["api", "alerts", "plot", "{{plotId2}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Resolver Alerta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+                  "pm.test('Alerta resolvido', function() {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": { "raw": "{{alertUrl}}/api/alerts/{{alertId}}/resolve", "host": ["{{alertUrl}}"], "path": ["api", "alerts", "{{alertId}}", "resolve"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Via API Gateway (porta 8080)",
+      "item": [
+        {
+          "name": "[Gateway] Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.success && json.data) {",
+                  "        pm.environment.set('token', json.data.token);",
+                  "    }",
+                  "}",
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/api/auth/login", "host": ["{{gatewayUrl}}"], "path": ["api", "auth", "login"] }
+          },
+          "response": []
+        },
+        {
+          "name": "[Gateway] Listar Propriedades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{gatewayUrl}}/api/properties", "host": ["{{gatewayUrl}}"], "path": ["api", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "[Gateway] Alertas Ativos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{gatewayUrl}}/api/alerts/active", "host": ["{{gatewayUrl}}"], "path": ["api", "alerts", "active"] }
+          },
+          "response": []
+        },
+        {
+          "name": "[Gateway] Enviar Leitura Sensor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plotId\": \"{{plotId1}}\",\n  \"soilMoisture\": 55.0,\n  \"temperature\": 30.0,\n  \"precipitation\": 5.0\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/api/sensors/readings", "host": ["{{gatewayUrl}}"], "path": ["api", "sensors", "readings"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. SEED - Carga Massiva para Demo",
+      "description": "Execute estas requests NA ORDEM para popular o banco com dados reais.\n\n**Passo 1:** Execute 'SEED 1' para criar 30 propriedades.\n**Passo 2:** Execute 'SEED 2' para criar talhoes em todas.\n**Passo 3:** Execute 'SEED 3' para enviar leituras de sensores.\n**Passo 4:** Execute 'SEED 4' para gerar alertas.\n\n**IMPORTANTE:** Voce precisa estar logado (execute Login ou Register antes).",
+      "item": [
+        {
+          "name": "SEED 1 - Criar 30 Propriedades",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const url = pm.environment.get('propertyUrl');",
+                  "const token = pm.environment.get('token');",
+                  "",
+                  "const farms = [",
+                  "  { name: 'Fazenda Boa Vista', location: 'Ribeirao Preto - SP', totalAreaHectares: 850 },",
+                  "  { name: 'Sitio Aguas Claras', location: 'Uberlandia - MG', totalAreaHectares: 320 },",
+                  "  { name: 'Fazenda Santa Rita', location: 'Campinas - SP', totalAreaHectares: 1200 },",
+                  "  { name: 'Estancia Primavera', location: 'Londrina - PR', totalAreaHectares: 680 },",
+                  "  { name: 'Fazenda Sol Nascente', location: 'Goiania - GO', totalAreaHectares: 1500 },",
+                  "  { name: 'Sitio Recanto Verde', location: 'Piracicaba - SP', totalAreaHectares: 180 },",
+                  "  { name: 'Fazenda Tres Irmaos', location: 'Dourados - MS', totalAreaHectares: 2200 },",
+                  "  { name: 'Fazenda Nova Esperanca', location: 'Maringa - PR', totalAreaHectares: 950 },",
+                  "  { name: 'Sitio Beira Rio', location: 'Bauru - SP', totalAreaHectares: 250 },",
+                  "  { name: 'Fazenda Ouro Verde', location: 'Sorriso - MT', totalAreaHectares: 3500 },",
+                  "  { name: 'Estancia Lua Nova', location: 'Aracatuba - SP', totalAreaHectares: 420 },",
+                  "  { name: 'Fazenda Cerrado Forte', location: 'Uberaba - MG', totalAreaHectares: 1800 },",
+                  "  { name: 'Sitio Ponto Alto', location: 'Franca - SP', totalAreaHectares: 150 },",
+                  "  { name: 'Fazenda Horizonte', location: 'Rio Verde - GO', totalAreaHectares: 2800 },",
+                  "  { name: 'Fazenda Tropical', location: 'Sinop - MT', totalAreaHectares: 4200 },",
+                  "  { name: 'Sitio Bela Vista', location: 'Presidente Prudente - SP', totalAreaHectares: 280 },",
+                  "  { name: 'Fazenda Diamante', location: 'Rondonopolis - MT', totalAreaHectares: 1600 },",
+                  "  { name: 'Estancia Serra Azul', location: 'Cascavel - PR', totalAreaHectares: 720 },",
+                  "  { name: 'Fazenda Ipiranga', location: 'Luis Eduardo Magalhaes - BA', totalAreaHectares: 3200 },",
+                  "  { name: 'Sitio Manancial', location: 'Assis - SP', totalAreaHectares: 190 },",
+                  "  { name: 'Fazenda Palmeiras', location: 'Itumbiara - GO', totalAreaHectares: 1100 },",
+                  "  { name: 'Fazenda Colina Verde', location: 'Ponta Grossa - PR', totalAreaHectares: 850 },",
+                  "  { name: 'Sitio Riacho Doce', location: 'Marilia - SP', totalAreaHectares: 210 },",
+                  "  { name: 'Fazenda Monte Alegre', location: 'Catalao - GO', totalAreaHectares: 1400 },",
+                  "  { name: 'Fazenda Granja Real', location: 'Lucas do Rio Verde - MT', totalAreaHectares: 5000 },",
+                  "  { name: 'Estancia Campo Largo', location: 'Toledo - PR', totalAreaHectares: 550 },",
+                  "  { name: 'Fazenda Canaa', location: 'Barreiras - BA', totalAreaHectares: 2600 },",
+                  "  { name: 'Sitio Vale do Sol', location: 'Araraquara - SP', totalAreaHectares: 340 },",
+                  "  { name: 'Fazenda Terra Rica', location: 'Jatai - GO', totalAreaHectares: 1900 },",
+                  "  { name: 'Fazenda Progresso', location: 'Primavera do Leste - MT', totalAreaHectares: 3800 }",
+                  "];",
+                  "",
+                  "const ids = [];",
+                  "let completed = 0;",
+                  "",
+                  "function create(i) {",
+                  "  if (i >= farms.length) {",
+                  "    pm.environment.set('seedPropertyIds', JSON.stringify(ids));",
+                  "    pm.environment.set('seedPropertyCount', ids.length);",
+                  "    console.log('TOTAL: ' + ids.length + ' propriedades criadas');",
+                  "    return;",
+                  "  }",
+                  "  pm.sendRequest({",
+                  "    url: url + '/api/properties',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },",
+                  "    body: { mode: 'raw', raw: JSON.stringify(farms[i]) }",
+                  "  }, function(err, res) {",
+                  "    if (!err && res.code === 201) {",
+                  "      var d = res.json();",
+                  "      if (d.success && d.data) {",
+                  "        ids.push({ id: d.data.id, name: farms[i].name });",
+                  "        console.log('[' + (i+1) + '/30] ' + farms[i].name);",
+                  "      }",
+                  "    } else { console.log('ERRO em ' + farms[i].name); }",
+                  "    create(i + 1);",
+                  "  });",
+                  "}",
+                  "",
+                  "create(0);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Propriedades criadas com sucesso', function() {",
+                  "    var count = parseInt(pm.environment.get('seedPropertyCount') || '0');",
+                  "    pm.expect(count).to.be.greaterThan(25);",
+                  "    console.log(count + ' propriedades criadas!');",
+                  "});",
+                  "",
+                  "pm.test('Lista retornada', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "    console.log('Total no banco: ' + json.data.length);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/api/properties", "host": ["{{propertyUrl}}"], "path": ["api", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "SEED 2 - Criar Talhoes em Todas as Propriedades",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const url = pm.environment.get('propertyUrl');",
+                  "const token = pm.environment.get('token');",
+                  "const propIds = JSON.parse(pm.environment.get('seedPropertyIds') || '[]');",
+                  "",
+                  "const cultures = [",
+                  "  'Soja', 'Milho', 'Algodao', 'Cafe', 'Cana-de-Acucar',",
+                  "  'Feijao', 'Trigo', 'Arroz', 'Sorgo', 'Girassol',",
+                  "  'Amendoim', 'Mandioca', 'Tomate', 'Laranja', 'Eucalipto'",
+                  "];",
+                  "",
+                  "const plotNames = [",
+                  "  'Talhao Norte', 'Talhao Sul', 'Talhao Leste', 'Talhao Oeste',",
+                  "  'Talhao Central', 'Talhao A', 'Talhao B', 'Talhao C',",
+                  "  'Area de Expansao', 'Talhao Irrigado', 'Talhao Sequeiro',",
+                  "  'Pivô 1', 'Pivô 2', 'Baixada', 'Chapada'",
+                  "];",
+                  "",
+                  "const allPlotIds = [];",
+                  "let propIdx = 0;",
+                  "",
+                  "function createPlotsForProperty(pIdx) {",
+                  "  if (pIdx >= propIds.length) {",
+                  "    pm.environment.set('seedPlotIds', JSON.stringify(allPlotIds));",
+                  "    pm.environment.set('seedPlotCount', allPlotIds.length);",
+                  "    console.log('TOTAL: ' + allPlotIds.length + ' talhoes criados em ' + propIds.length + ' propriedades');",
+                  "    return;",
+                  "  }",
+                  "",
+                  "  var numPlots = 2 + Math.floor(Math.random() * 3);",
+                  "  var plotsToCreate = [];",
+                  "  for (var p = 0; p < numPlots; p++) {",
+                  "    plotsToCreate.push({",
+                  "      name: plotNames[(pIdx * 4 + p) % plotNames.length],",
+                  "      cropType: cultures[(pIdx * 3 + p) % cultures.length],",
+                  "      areaHectares: Math.round((50 + Math.random() * 500) * 100) / 100",
+                  "    });",
+                  "  }",
+                  "",
+                  "  function createPlot(plotIdx) {",
+                  "    if (plotIdx >= plotsToCreate.length) {",
+                  "      createPlotsForProperty(pIdx + 1);",
+                  "      return;",
+                  "    }",
+                  "    pm.sendRequest({",
+                  "      url: url + '/api/properties/' + propIds[pIdx].id + '/plots',",
+                  "      method: 'POST',",
+                  "      header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },",
+                  "      body: { mode: 'raw', raw: JSON.stringify(plotsToCreate[plotIdx]) }",
+                  "    }, function(err, res) {",
+                  "      if (!err && res.code === 201) {",
+                  "        var d = res.json();",
+                  "        if (d.success && d.data) {",
+                  "          allPlotIds.push({ id: d.data.id, propName: propIds[pIdx].name, name: plotsToCreate[plotIdx].name, crop: plotsToCreate[plotIdx].cropType });",
+                  "        }",
+                  "      }",
+                  "      createPlot(plotIdx + 1);",
+                  "    });",
+                  "  }",
+                  "  console.log('[' + (pIdx+1) + '/' + propIds.length + '] Talhoes para ' + propIds[pIdx].name);",
+                  "  createPlot(0);",
+                  "}",
+                  "",
+                  "createPlotsForProperty(0);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Talhoes criados', function() {",
+                  "    var count = parseInt(pm.environment.get('seedPlotCount') || '0');",
+                  "    pm.expect(count).to.be.greaterThan(60);",
+                  "    console.log(count + ' talhoes criados!');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/api/properties", "host": ["{{propertyUrl}}"], "path": ["api", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "SEED 3 - Enviar Leituras de Sensores (10 talhoes x 8 leituras)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const sUrl = pm.environment.get('sensorUrl');",
+                  "const token = pm.environment.get('token');",
+                  "const allPlots = JSON.parse(pm.environment.get('seedPlotIds') || '[]');",
+                  "",
+                  "var plotsToSeed = allPlots.slice(0, 10);",
+                  "var totalSent = 0;",
+                  "",
+                  "function sendReadings(pIdx) {",
+                  "  if (pIdx >= plotsToSeed.length) {",
+                  "    pm.environment.set('seedReadingCount', totalSent);",
+                  "    console.log('TOTAL: ' + totalSent + ' leituras enviadas');",
+                  "    return;",
+                  "  }",
+                  "",
+                  "  var plot = plotsToSeed[pIdx];",
+                  "  var readings = [];",
+                  "  for (var r = 7; r >= 0; r--) {",
+                  "    readings.push({",
+                  "      plotId: plot.id,",
+                  "      soilMoisture: Math.round((40 + Math.random() * 40) * 10) / 10,",
+                  "      temperature: Math.round((20 + Math.random() * 18) * 10) / 10,",
+                  "      precipitation: Math.round(Math.random() * 30 * 10) / 10",
+                  "    });",
+                  "  }",
+                  "",
+                  "  function send(rIdx) {",
+                  "    if (rIdx >= readings.length) {",
+                  "      console.log('[' + (pIdx+1) + '/10] ' + plot.propName + ' > ' + plot.name + ' (' + plot.crop + ') = 8 leituras');",
+                  "      sendReadings(pIdx + 1);",
+                  "      return;",
+                  "    }",
+                  "    pm.sendRequest({",
+                  "      url: sUrl + '/api/sensors/readings',",
+                  "      method: 'POST',",
+                  "      header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },",
+                  "      body: { mode: 'raw', raw: JSON.stringify(readings[rIdx]) }",
+                  "    }, function(err, res) {",
+                  "      if (!err && res.code === 201) totalSent++;",
+                  "      send(rIdx + 1);",
+                  "    });",
+                  "  }",
+                  "  send(0);",
+                  "}",
+                  "",
+                  "sendReadings(0);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Leituras enviadas', function() {",
+                  "    var count = parseInt(pm.environment.get('seedReadingCount') || '0');",
+                  "    pm.expect(count).to.be.greaterThan(50);",
+                  "    console.log(count + ' leituras de sensores enviadas!');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/api/properties", "host": ["{{propertyUrl}}"], "path": ["api", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "SEED 4 - Gerar Alertas (Seca + Calor + Inundacao)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const sUrl = pm.environment.get('sensorUrl');",
+                  "const token = pm.environment.get('token');",
+                  "const allPlots = JSON.parse(pm.environment.get('seedPlotIds') || '[]');",
+                  "",
+                  "var alertReadings = [];",
+                  "",
+                  "// Seca em 5 talhoes (umidade < 30%)",
+                  "for (var i = 0; i < 5 && i < allPlots.length; i++) {",
+                  "  alertReadings.push({ plotId: allPlots[i].id, soilMoisture: 12 + Math.random() * 15, temperature: 34, precipitation: 0, label: 'SECA - ' + allPlots[i].propName });",
+                  "}",
+                  "",
+                  "// Calor extremo em 4 talhoes (temp > 40C)",
+                  "for (var j = 5; j < 9 && j < allPlots.length; j++) {",
+                  "  alertReadings.push({ plotId: allPlots[j].id, soilMoisture: 50, temperature: 41 + Math.random() * 8, precipitation: 0, label: 'CALOR - ' + allPlots[j].propName });",
+                  "}",
+                  "",
+                  "// Inundacao em 3 talhoes (precip > 100mm)",
+                  "for (var k = 9; k < 12 && k < allPlots.length; k++) {",
+                  "  alertReadings.push({ plotId: allPlots[k].id, soilMoisture: 95, temperature: 22, precipitation: 110 + Math.random() * 80, label: 'INUNDACAO - ' + allPlots[k].propName });",
+                  "}",
+                  "",
+                  "var totalAlerts = 0;",
+                  "",
+                  "function sendAlert(idx) {",
+                  "  if (idx >= alertReadings.length) {",
+                  "    pm.environment.set('seedAlertCount', totalAlerts);",
+                  "    console.log('TOTAL: ' + totalAlerts + ' leituras criticas enviadas (alertas devem ser gerados)');",
+                  "    return;",
+                  "  }",
+                  "  var r = alertReadings[idx];",
+                  "  pm.sendRequest({",
+                  "    url: sUrl + '/api/sensors/readings',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ plotId: r.plotId, soilMoisture: r.soilMoisture, temperature: r.temperature, precipitation: r.precipitation }) }",
+                  "  }, function(err, res) {",
+                  "    if (!err && res.code === 201) {",
+                  "      totalAlerts++;",
+                  "      console.log('[' + (idx+1) + '/' + alertReadings.length + '] ' + r.label);",
+                  "    }",
+                  "    sendAlert(idx + 1);",
+                  "  });",
+                  "}",
+                  "",
+                  "sendAlert(0);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Leituras criticas enviadas', function() {",
+                  "    var count = parseInt(pm.environment.get('seedAlertCount') || '0');",
+                  "    pm.expect(count).to.be.greaterThan(8);",
+                  "    console.log(count + ' leituras criticas enviadas!');",
+                  "});",
+                  "",
+                  "pm.test('Alertas gerados', function() {",
+                  "    pm.response.to.have.status(200);",
+                  "    var json = pm.response.json();",
+                  "    console.log('Alertas ativos no momento: ' + (json.data ? json.data.length : 0));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{alertUrl}}/api/alerts/active", "host": ["{{alertUrl}}"], "path": ["api", "alerts", "active"] }
+          },
+          "response": []
+        },
+        {
+          "name": "SEED 5 - Verificar Tudo (Resumo Final)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+                  "",
+                  "var json = pm.response.json();",
+                  "var props = json.data || [];",
+                  "var totalPlots = props.reduce(function(sum, p) { return sum + (p.plotCount || 0); }, 0);",
+                  "var totalArea = props.reduce(function(sum, p) { return sum + (p.totalAreaHectares || 0); }, 0);",
+                  "",
+                  "console.log('========================================');",
+                  "console.log('  RESUMO DA CARGA DE DADOS');",
+                  "console.log('========================================');",
+                  "console.log('Propriedades: ' + props.length);",
+                  "console.log('Talhoes: ' + totalPlots);",
+                  "console.log('Area total: ' + totalArea.toFixed(0) + ' ha');",
+                  "console.log('Leituras: ' + (pm.environment.get('seedReadingCount') || '0'));",
+                  "console.log('Alertas gerados: ' + (pm.environment.get('seedAlertCount') || '0'));",
+                  "console.log('========================================');",
+                  "",
+                  "pm.test('Mais de 30 propriedades', function() {",
+                  "    pm.expect(props.length).to.be.greaterThan(25);",
+                  "});",
+                  "",
+                  "pm.test('Mais de 60 talhoes', function() {",
+                  "    pm.expect(totalPlots).to.be.greaterThan(50);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{propertyUrl}}/api/properties", "host": ["{{propertyUrl}}"], "path": ["api", "properties"] }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

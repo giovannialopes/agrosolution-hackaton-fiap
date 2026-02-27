@@ -1,0 +1,39 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'identity-service'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['identity-service:5001']
+        labels:
+          service: 'identity'
+
+  - job_name: 'property-service'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['property-service:5002']
+        labels:
+          service: 'property'
+
+  - job_name: 'sensor-service'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['sensor-service:5003']
+        labels:
+          service: 'sensor-ingestion'
+
+  - job_name: 'alert-service'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['alert-service:5004']
+        labels:
+          service: 'alert'
+
+  - job_name: 'api-gateway'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['api-gateway:8080']
+        labels:
+          service: 'gateway'

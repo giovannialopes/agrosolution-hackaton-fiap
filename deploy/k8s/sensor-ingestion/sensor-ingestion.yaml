@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-service
+  namespace: agrosolutions
+  labels:
+    app: sensor-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sensor-service
+  template:
+    metadata:
+      labels:
+        app: sensor-service
+    spec:
+      containers:
+        - name: sensor-service
+          image: agro-sensor:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5003
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: ASPNETCORE_ENVIRONMENT
+            - name: POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: POSTGRES_HOST
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: POSTGRES_PORT
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: postgres-user
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: postgres-password
+            - name: ConnectionStrings__SensorDb
+              value: "Host=$(POSTGRES_HOST);Port=$(POSTGRES_PORT);Database=sensor_db;Username=$(DB_USER);Password=$(DB_PASSWORD)"
+            - name: Jwt__Secret
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: jwt-secret
+            - name: Jwt__Issuer
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: JWT_ISSUER
+            - name: Jwt__Audience
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: JWT_AUDIENCE
+            - name: RabbitMq__Host
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: RABBITMQ_HOST
+            - name: RabbitMq__Port
+              valueFrom:
+                configMapKeyRef:
+                  name: agro-config
+                  key: RABBITMQ_PORT
+            - name: RabbitMq__Username
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: rabbitmq-user
+            - name: RabbitMq__Password
+              valueFrom:
+                secretKeyRef:
+                  name: agro-secrets
+                  key: rabbitmq-password
+            - name: Observability__OtlpEndpoint
+              value: "http://jaeger:4317"
+            - name: Observability__SeqUrl
+              value: "http://seq:5341"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5003
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5003
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sensor-service
+  namespace: agrosolutions
+spec:
+  selector:
+    app: sensor-service
+  ports:
+    - port: 5003
+      targetPort: 5003
+  type: ClusterIP

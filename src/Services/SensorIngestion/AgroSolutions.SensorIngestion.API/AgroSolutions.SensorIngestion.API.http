@@ -1,0 +1,6 @@
+@AgroSolutions.SensorIngestion.API_HostAddress = http://localhost:5072
+
+GET {{AgroSolutions.SensorIngestion.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
